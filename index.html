@@ -1,0 +1,1638 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TirtaFess — Ruang Aman Menfess, Curhat & Kasus Anonim</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+          colors: {
+            tirta: {
+              bg: '#f4f8fb',
+              sky: '#0284c7',
+              teal: '#0d9488',
+              rose: '#e11d48',
+              ink: '#0f172a',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background-color: #f4f8fb;
+      color: #0f172a;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .hero-mesh {
+      background-image:
+        radial-gradient(at 0% 0%, rgba(2, 132, 199, 0.12) 0px, transparent 52%),
+        radial-gradient(at 100% 0%, rgba(13, 148, 136, 0.11) 0px, transparent 50%),
+        radial-gradient(at 80% 100%, rgba(225, 29, 72, 0.06) 0px, transparent 48%);
+    }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-up { animation: fadeUp 0.25s ease-out forwards; }
+    #igCanvas {
+      width: 100%;
+      max-width: 380px;
+      height: auto;
+      aspect-ratio: 4 / 5;
+      border-radius: 1rem;
+      display: block;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-tirta-bg text-tirta-ink">
+
+  <!-- TOAST NOTIFICATION CONTAINER -->
+  <div id="toastWrap" class="fixed top-4 right-4 left-4 sm:left-auto z-[150] flex flex-col gap-2 pointer-events-none max-w-sm ml-auto"></div>
+
+  <!-- MODAL KONFIRMASI KUSTOM (TANPA alert/confirm) -->
+  <div id="confirmModal" class="fixed inset-0 z-[140] hidden items-center justify-center p-4 bg-slate-900/55 backdrop-blur-sm">
+    <div class="bg-white rounded-3xl shadow-2xl max-w-md w-full p-6 animate-fade-up border border-slate-100">
+      <div class="flex items-start gap-3.5">
+        <div class="w-10 h-10 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z"/></svg>
+        </div>
+        <div class="flex-1">
+          <h3 id="confirmTitle" class="text-lg font-extrabold text-slate-900">Konfirmasi</h3>
+          <p id="confirmDesc" class="text-sm text-slate-600 mt-1 leading-relaxed"></p>
+        </div>
+      </div>
+      <div class="mt-6 flex items-center justify-end gap-2.5">
+        <button id="confirmCancel" type="button" class="px-4 py-2.5 rounded-xl text-sm font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">Batal</button>
+        <button id="confirmOk" type="button" class="px-4 py-2.5 rounded-xl text-sm font-bold bg-rose-600 text-white hover:bg-rose-700 transition">Ya, Lanjutkan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL LIGHTBOX FOTO -->
+  <div id="photoLightbox" class="fixed inset-0 z-[130] hidden items-center justify-center p-4 bg-slate-950/85 backdrop-blur-sm" data-backdrop-close="photoLightbox">
+    <div class="relative max-w-3xl w-full flex flex-col items-center">
+      <button type="button" data-close-modal="photoLightbox" class="absolute -top-12 right-0 w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center transition" aria-label="Tutup foto">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+      </button>
+      <img id="lightboxImg" src="" alt="Lampiran Menfess" class="max-h-[80vh] w-auto rounded-2xl shadow-2xl border border-white/15 object-contain" />
+      <p id="lightboxCaption" class="mt-3 text-xs font-semibold text-slate-300"></p>
+    </div>
+  </div>
+
+  <!-- MODAL QRIS DONASI -->
+  <div id="qrisModal" class="fixed inset-0 z-[120] hidden items-center justify-center p-4 bg-slate-900/55 backdrop-blur-sm" data-backdrop-close="qrisModal">
+    <div class="bg-white rounded-3xl shadow-2xl max-w-sm w-full p-6 animate-fade-up border border-slate-100 relative">
+      <button type="button" data-close-modal="qrisModal" class="absolute top-4 right-4 w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center transition" aria-label="Tutup">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+      </button>
+      <div class="text-center">
+        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-sky-50 text-tirta-sky text-xs font-bold mb-2">Dukungan Sukarela</span>
+        <h3 class="text-xl font-extrabold text-slate-900">Traktir Admin / Donasi QRIS</h3>
+        <p class="text-xs font-semibold text-tirta-teal mt-0.5">TirtaFess</p>
+      </div>
+      <div id="qrisModalBox" class="mt-4 p-4 rounded-2xl bg-slate-50 border-2 border-dashed border-slate-200 flex flex-col items-center justify-center min-h-[220px]"></div>
+      <p class="text-xs text-slate-600 text-center mt-4 leading-relaxed">Scan QRIS menggunakan e-wallet atau m-banking. Terima kasih sudah mendukung TirtaFess!</p>
+      <button type="button" data-close-modal="qrisModal" class="mt-5 w-full py-3 rounded-xl bg-gradient-to-r from-tirta-sky to-tirta-teal text-white text-sm font-bold hover:opacity-95 transition">Tutup</button>
+    </div>
+  </div>
+
+  <!-- MODAL S&K (READ-ONLY) -->
+  <div id="tncModal" class="fixed inset-0 z-[120] hidden items-center justify-center p-4 bg-slate-900/55 backdrop-blur-sm" data-backdrop-close="tncModal">
+    <div class="bg-white rounded-3xl shadow-2xl max-w-lg w-full p-6 animate-fade-up border border-slate-100 max-h-[85vh] flex flex-col">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+        <h3 class="text-lg font-extrabold text-slate-900">Syarat & Ketentuan</h3>
+        <button type="button" data-close-modal="tncModal" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div id="tncModalText" class="my-4 p-4 rounded-2xl bg-slate-50 border border-slate-200 text-sm text-slate-700 whitespace-pre-line leading-relaxed overflow-y-auto flex-1"></div>
+      <button type="button" data-close-modal="tncModal" class="w-full py-2.5 rounded-xl bg-slate-900 text-white text-sm font-bold hover:bg-slate-800 transition">Mengerti</button>
+    </div>
+  </div>
+
+  <!-- MODAL PRIVACY -->
+  <div id="privacyModal" class="fixed inset-0 z-[120] hidden items-center justify-center p-4 bg-slate-900/55 backdrop-blur-sm" data-backdrop-close="privacyModal">
+    <div class="bg-white rounded-3xl shadow-2xl max-w-lg w-full p-6 animate-fade-up border border-slate-100 max-h-[85vh] flex flex-col">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+        <h3 class="text-lg font-extrabold text-slate-900">Kebijakan Privasi</h3>
+        <button type="button" data-close-modal="privacyModal" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="my-4 p-4 rounded-2xl bg-slate-50 border border-slate-200 text-sm text-slate-700 leading-relaxed overflow-y-auto flex-1 space-y-2">
+        <p>TirtaFess berkomitmen menjaga keamanan dan privasi pengirim pesan anonim.</p>
+        <p>• Kami tidak meminta email, nomor telepon, nama asli, ataupun lokasi perangkat pengunjung.</p>
+        <p>• Foto yang diunggah akan dikompres secara otomatis di perangkat sebelum dikirim ke database terproteksi.</p>
+        <p>• Admin berhak menghapus atau menolak pesan yang melanggar Syarat & Ketentuan (SARA, doxing, ujaran kebencian, atau promosi ilegal).</p>
+      </div>
+      <button type="button" data-close-modal="privacyModal" class="w-full py-2.5 rounded-xl bg-slate-900 text-white text-sm font-bold hover:bg-slate-800 transition">Tutup</button>
+    </div>
+  </div>
+
+  <!-- MODAL GENERATOR PNG IG FEED 4:5 (1080 x 1350) -->
+  <div id="pngModal" class="fixed inset-0 z-[125] hidden items-center justify-center p-4 bg-slate-900/65 backdrop-blur-sm overflow-y-auto" data-backdrop-close="pngModal">
+    <div class="bg-white rounded-3xl shadow-2xl max-w-4xl w-full p-5 sm:p-6 animate-fade-up border border-slate-100 my-auto">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+        <div>
+          <h3 class="text-lg font-extrabold text-slate-900">Generator PNG IG Feed (4:5)</h3>
+          <p class="text-xs text-slate-500">Resolusi 1080 × 1350 px — bersih tanpa tanggal atau jam.</p>
+        </div>
+        <button type="button" data-close-modal="pngModal" class="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="mt-5 grid md:grid-cols-12 gap-5 items-start">
+        <div class="md:col-span-6 flex flex-col items-center bg-slate-50 rounded-2xl p-4 border border-slate-200/80">
+          <canvas id="igCanvas" width="1080" height="1350" class="shadow-lg border border-slate-200"></canvas>
+        </div>
+        <div class="md:col-span-6 space-y-4">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-2">Pilih Tema Desain</label>
+            <div id="pngThemeGrid" class="grid grid-cols-2 gap-2.5"></div>
+          </div>
+          <label class="flex items-center gap-2.5 p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700 cursor-pointer">
+            <input id="pngShowPhoto" type="checkbox" checked class="accent-sky-600 w-4 h-4" />
+            Tampilkan Foto Lampiran (jika ada)
+          </label>
+          <label class="flex items-center gap-2.5 p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs font-semibold text-emerald-800 cursor-pointer">
+            <input id="pngAutoMarkPosted" type="checkbox" checked class="accent-emerald-600 w-4 h-4" />
+            Tandai "Sudah Diposting" setelah diunduh
+          </label>
+          <button id="pngDownloadBtn" type="button" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-tirta-sky to-tirta-teal text-white font-extrabold text-sm hover:opacity-95 shadow-sm transition">
+            Download PNG (1080×1350)
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- SHELL PENGUNJUNG (TANPA LOGIN)                                        -->
+  <!-- ===================================================================== -->
+  <div id="visitorShell" class="flex flex-col min-h-screen">
+    <header class="sticky top-0 z-40 bg-white/85 backdrop-blur-md border-b border-slate-200/70">
+      <div class="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+        <button type="button" data-go-view="home" class="flex items-center gap-2.5 text-left">
+          <span class="js-brand-logo w-9 h-9 rounded-xl flex items-center justify-center overflow-hidden shrink-0"></span>
+          <span class="text-lg font-extrabold tracking-tight text-slate-900">TirtaFess</span>
+        </button>
+        <nav class="hidden md:flex items-center gap-1">
+          <button type="button" data-go-view="home" class="px-3.5 py-2 rounded-xl text-sm font-semibold text-slate-700 hover:bg-sky-50 hover:text-tirta-sky transition">Beranda</button>
+          <button type="button" data-start-flow="feed" class="px-3.5 py-2 rounded-xl text-sm font-semibold text-slate-700 hover:bg-sky-50 hover:text-tirta-sky transition">Kirim Feed</button>
+          <button type="button" data-start-flow="story" class="px-3.5 py-2 rounded-xl text-sm font-semibold text-slate-700 hover:bg-rose-50 hover:text-tirta-rose transition">Menfess SG</button>
+          <button type="button" data-open-modal="qrisModal" class="px-3.5 py-2 rounded-xl text-sm font-semibold text-slate-700 hover:bg-teal-50 hover:text-tirta-teal transition">Donasi</button>
+        </nav>
+        <div class="flex items-center gap-2">
+          <button type="button" data-open-modal="qrisModal" class="md:hidden px-3 py-2 rounded-xl text-xs font-bold bg-teal-50 text-tirta-teal border border-teal-100">Donasi</button>
+          <button type="button" data-start-flow="feed" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold text-white bg-gradient-to-r from-tirta-sky to-tirta-teal hover:opacity-95 shadow-sm transition">Kirim Menfess</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="flex-1">
+      <!-- BERANDA -->
+      <section id="view-home" class="visitor-view hero-mesh">
+        <div class="max-w-5xl mx-auto px-4 sm:px-6 py-10 sm:py-16">
+          <!-- Status Tutup -->
+          <div id="homeClosedBanner" class="hidden mb-6 p-4 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 flex items-center gap-3">
+            <svg class="w-5 h-5 text-amber-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            <p class="text-sm font-semibold">Penerimaan Menfess sedang ditutup sementara oleh admin. Silakan kembali nanti ya!</p>
+          </div>
+
+          <!-- HERO -->
+          <div class="text-center max-w-3xl mx-auto">
+            <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-sky-50 border border-sky-100 text-tirta-sky text-xs font-bold mb-4">
+              <span id="homeBadgeText">Anonim • Aman • Tanpa Login</span>
+            </div>
+            <h1 id="homeTitleText" class="text-3xl sm:text-5xl font-extrabold tracking-tight text-slate-900 leading-[1.15]">
+              Cerita lega, lapor aman di TirtaFess.
+            </h1>
+            <p id="homeSubtitleText" class="mt-4 text-base sm:text-lg text-slate-600 leading-relaxed max-w-2xl mx-auto">
+              Ruang aman untuk kirim menfess, curhat, pertanyaan, atau informasi kasus secara anonim. Setiap pesan dimoderasi admin sebelum tayang.
+            </p>
+          </div>
+
+          <!-- DUA TOMBOL CTA UTAMA -->
+          <div class="mt-10 grid sm:grid-cols-2 gap-4 max-w-3xl mx-auto">
+            <button id="ctaFeedBtn" type="button" data-start-flow="feed" class="group text-left bg-white rounded-3xl p-6 border border-sky-100 shadow-sm hover:shadow-lg hover:border-tirta-sky transition flex flex-col justify-between disabled:opacity-55 disabled:cursor-not-allowed">
+              <div>
+                <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-tirta-sky to-tirta-teal text-white flex items-center justify-center mb-4 shadow-sm group-hover:scale-105 transition">
+                  <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 12L3.269 3.126A59.768 59.768 0 0121.485 12 59.77 59.77 0 013.27 20.876L5.999 12zm0 0h7.5"/></svg>
+                </div>
+                <h2 id="homeFeedBtnText" class="text-lg font-extrabold text-slate-900">Kirim Menfess / Curhat (IG Feed)</h2>
+                <p class="text-sm text-slate-600 mt-1.5 leading-relaxed">Tulis pesan anonim, pilih kategori Kasus jika perlu, dan lampirkan foto untuk tayang di IG Feed 4:5.</p>
+              </div>
+              <span class="mt-5 inline-flex items-center gap-1.5 text-sm font-bold text-tirta-sky">Mulai Sekarang <svg class="w-4 h-4 group-hover:translate-x-0.5 transition" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3"/></svg></span>
+            </button>
+
+            <button id="ctaStoryBtn" type="button" data-start-flow="story" class="group text-left bg-white rounded-3xl p-6 border border-rose-100 shadow-sm hover:shadow-lg hover:border-tirta-rose transition flex flex-col justify-between">
+              <div>
+                <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-rose-600 to-rose-400 text-white flex items-center justify-center mb-4 shadow-sm group-hover:scale-105 transition">
+                  <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13.19 8.688a4.5 4.5 0 011.242 7.244l-4.5 4.5a4.5 4.5 0 01-6.364-6.364l1.757-1.757m13.35-.622l1.757-1.757a4.5 4.5 0 00-6.364-6.364l-4.5 4.5a4.5 4.5 0 001.242 7.244"/></svg>
+                </div>
+                <div class="flex items-center justify-between gap-2">
+                  <h2 id="homeStoryBtnText" class="text-lg font-extrabold text-slate-900">Kirim Menfess SG (via NGL)</h2>
+                  <span id="storyDisabledBadge" class="hidden px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 text-[10px] font-bold">Nonaktif</span>
+                </div>
+                <p class="text-sm text-slate-600 mt-1.5 leading-relaxed">Lewati S&K dan dukungan sponsor singkat untuk membuka link NGL resmi TirtaFess.</p>
+              </div>
+              <span class="mt-5 inline-flex items-center gap-1.5 text-sm font-bold text-tirta-rose">Buka Jalur Story <svg class="w-4 h-4 group-hover:translate-x-0.5 transition" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3"/></svg></span>
+            </button>
+          </div>
+
+          <!-- KARTU DONASI QRIS -->
+          <div class="mt-12 max-w-3xl mx-auto bg-gradient-to-r from-slate-900 via-sky-950 to-teal-950 rounded-3xl p-6 sm:p-8 text-white flex flex-col sm:flex-row items-center justify-between gap-5 shadow-lg">
+            <div class="text-center sm:text-left">
+              <h2 id="homeDonateTitleText" class="text-xl sm:text-2xl font-extrabold">Traktir Admin / Donasi QRIS</h2>
+              <p id="homeDonateDescText" class="text-sm text-sky-100/85 mt-1.5 max-w-md">Dukungan sukarela kamu membantu TirtaFess tetap aktif dan terjaga setiap hari.</p>
+            </div>
+            <button type="button" data-open-modal="qrisModal" class="shrink-0 w-full sm:w-auto px-6 py-3.5 rounded-2xl bg-white text-slate-900 font-extrabold text-sm hover:bg-sky-50 transition shadow-sm">
+              Buka QRIS Donasi
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ALUR TERPADU: S&K -> IKLAN SHOPEE -> FORM FEED / LINK NGL -->
+      <section id="view-flow" class="visitor-view hidden hero-mesh py-8 sm:py-12 px-4 sm:px-6">
+        <div class="max-w-2xl mx-auto">
+          <div class="flex flex-col items-center mb-6">
+            <span id="flowModeBadge" class="px-3.5 py-1 rounded-full text-xs font-extrabold mb-4"></span>
+            <div class="flex items-center gap-2 sm:gap-3 text-xs font-bold">
+              <span id="progStep1" class="px-3 py-1.5 rounded-full">1. S&K</span>
+              <span class="w-4 h-0.5 bg-slate-300 rounded"></span>
+              <span id="progStep2" class="px-3 py-1.5 rounded-full">2. Iklan</span>
+              <span class="w-4 h-0.5 bg-slate-300 rounded"></span>
+              <span id="progStep3" class="px-3 py-1.5 rounded-full">3. Kirim</span>
+            </div>
+          </div>
+
+          <!-- LANGKAH 1: S&K -->
+          <div id="flow-step-tnc" class="flow-step bg-white rounded-3xl p-6 sm:p-8 shadow-sm border border-slate-200/80 animate-fade-up">
+            <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">Syarat & Ketentuan</h2>
+            <p class="text-xs sm:text-sm text-slate-500 mt-1">Harap baca dan setujui aturan main berikut sebelum melanjutkan.</p>
+            <div id="flowTncText" class="my-5 p-4 rounded-2xl bg-slate-50 border border-slate-200 text-sm text-slate-700 whitespace-pre-line leading-relaxed max-h-64 overflow-y-auto"></div>
+            <label class="flex items-start gap-3 p-3.5 rounded-2xl bg-sky-50/70 border border-sky-100 cursor-pointer select-none">
+              <input id="flowTncCheck" type="checkbox" class="mt-0.5 w-4 h-4 accent-sky-600 cursor-pointer" />
+              <span class="text-xs sm:text-sm font-bold text-slate-800">Saya telah membaca dan menyetujui S&K TirtaFess.</span>
+            </label>
+            <div class="mt-6 flex gap-2.5">
+              <button type="button" data-go-view="home" class="px-5 py-3 rounded-xl bg-slate-100 text-slate-700 text-sm font-bold hover:bg-slate-200 transition">Kembali</button>
+              <button id="flowTncNextBtn" type="button" disabled class="flex-1 py-3 rounded-xl bg-gradient-to-r from-tirta-sky to-tirta-teal text-white text-sm font-bold hover:opacity-95 transition disabled:opacity-40 disabled:cursor-not-allowed">Lanjutkan →</button>
+            </div>
+          </div>
+
+          <!-- LANGKAH 2: GERBANG IKLAN SHOPEE -->
+          <div id="flow-step-ad" class="flow-step hidden bg-white rounded-3xl p-6 sm:p-8 shadow-sm border border-slate-200/80 text-center animate-fade-up">
+            <div id="adLockCircle" class="w-16 h-16 mx-auto rounded-2xl bg-orange-50 text-orange-600 border border-orange-100 flex items-center justify-center mb-4 transition">
+              <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z"/></svg>
+            </div>
+            <h2 class="text-2xl font-extrabold text-slate-900">Dukung TirtaFess agar Tetap Aktif!</h2>
+            <p class="text-sm text-slate-600 mt-2 max-w-md mx-auto leading-relaxed">
+              Klik tautan sponsor di bawah ini (terbuka di tab baru) untuk membuka akses menuju <strong id="adTargetLabel">formulir menfess</strong>.
+            </p>
+            <button id="adSponsorBtn" type="button" class="mt-6 w-full py-4 px-6 rounded-2xl bg-gradient-to-r from-orange-500 to-amber-600 text-white font-extrabold text-sm sm:text-base shadow-lg shadow-orange-500/20 hover:opacity-95 transition flex items-center justify-center gap-2">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 10.5V6a3.75 3.75 0 10-7.5 0v4.5m11.356-1.993l1.263 12c.07.665-.45 1.243-1.119 1.243H4.25a1.125 1.125 0 01-1.12-1.243l1.264-12A1.125 1.125 0 015.513 7.5h12.974c.576 0 1.059.435 1.119 1.007z"/></svg>
+              Kunjungi Link Sponsor / Shopee
+            </button>
+            <div class="mt-5">
+              <div class="w-full h-2 rounded-full bg-slate-100 overflow-hidden">
+                <div id="adProgressBar" class="h-full bg-gradient-to-r from-tirta-sky to-tirta-teal transition-all duration-300" style="width: 0%"></div>
+              </div>
+              <p id="adStatusText" class="text-xs sm:text-sm font-semibold text-slate-600 mt-2.5">Terkunci — klik tombol sponsor di atas terlebih dahulu.</p>
+            </div>
+            <div class="mt-6 flex gap-2.5">
+              <button type="button" data-go-view="home" class="px-5 py-3 rounded-xl bg-slate-100 text-slate-700 text-sm font-bold hover:bg-slate-200 transition">Batal</button>
+              <button id="adNextBtn" type="button" disabled class="flex-1 py-3 rounded-xl bg-gradient-to-r from-tirta-sky to-tirta-teal text-white text-sm font-bold hover:opacity-95 transition disabled:opacity-40 disabled:cursor-not-allowed">Lanjut →</button>
+            </div>
+          </div>
+
+          <!-- LANGKAH 3A: FORMULIR MENFESS FEED -->
+          <form id="flow-step-feed" class="flow-step hidden bg-white rounded-3xl p-6 sm:p-8 shadow-sm border border-slate-200/80 space-y-5 animate-fade-up">
+            <div>
+              <h2 class="text-2xl font-extrabold text-slate-900">Tulis Menfess IG Feed</h2>
+              <p class="text-sm text-slate-500 mt-1">Anonim tanpa login. Tersedia kategori <strong>Kasus</strong> dan upload foto.</p>
+            </div>
+
+            <div>
+              <label class="block text-sm font-bold text-slate-800 mb-2">Pilih Kategori</label>
+              <div id="feedCategoryGrid" class="flex flex-wrap gap-2"></div>
+              <div id="kasusReminder" class="hidden mt-3 p-3.5 rounded-2xl bg-amber-50 border border-amber-300 text-amber-900 text-xs leading-relaxed">
+                <strong>Pengingat Keamanan Kasus:</strong> Jangan cantumkan data pribadi sensitif (NIK, nomor HP, alamat) atau tuduhan tanpa dasar.
+              </div>
+            </div>
+
+            <div>
+              <label for="feedFromTo" class="block text-xs font-bold text-slate-700 mb-1.5">From / To <span class="font-normal text-slate-400">(opsional)</span></label>
+              <input id="feedFromTo" type="text" maxlength="80" placeholder="Contoh: Dari Anonim untuk Warga Kampus" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-tirta-sky outline-none text-sm" />
+            </div>
+
+            <div>
+              <div class="flex items-center justify-between mb-1.5">
+                <label for="feedMessage" class="block text-xs font-bold text-slate-700">Isi Pesan <span class="text-rose-500">*</span></label>
+                <span id="feedCharCount" class="text-xs font-bold text-slate-400">0 / 800</span>
+              </div>
+              <textarea id="feedMessage" rows="5" maxlength="800" required placeholder="Tuliskan pesan, curhat, pertanyaan, atau kronologi kasus secara aman dan jelas..." class="w-full px-4 py-3 rounded-2xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-tirta-sky outline-none text-sm leading-relaxed"></textarea>
+            </div>
+
+            <!-- UPLOAD FOTO DRAG & DROP -->
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1.5">Lampiran Foto <span class="font-normal text-slate-400">(opsional • otomatis dikompres agar ringan)</span></label>
+              <div id="photoDropZone" class="border-2 border-dashed border-slate-200 hover:border-tirta-sky rounded-2xl p-4 bg-slate-50/70 transition text-center cursor-pointer">
+                <input id="feedPhotoInput" type="file" accept="image/jpeg,image/png,image/webp" class="hidden" />
+                <div id="photoEmptyState" class="py-2">
+                  <svg class="w-8 h-8 text-slate-400 mx-auto mb-1.5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5z"/></svg>
+                  <p class="text-xs font-bold text-slate-700">Klik atau seret foto ke sini</p>
+                  <p class="text-[11px] text-slate-400 mt-0.5">JPG / PNG / WebP • Otomatis di-resize maks. 900px</p>
+                </div>
+                <div id="photoPreviewState" class="hidden flex-col items-center gap-2">
+                  <img id="feedPhotoPreview" src="" alt="Preview Foto" class="max-h-48 w-auto rounded-xl object-contain border border-slate-200 bg-white" />
+                  <div class="flex items-center gap-3 text-xs">
+                    <span id="photoSizeInfo" class="font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full"></span>
+                    <button id="removeFeedPhotoBtn" type="button" class="font-bold text-rose-600 hover:underline">Hapus Foto</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- CAPTCHA -->
+            <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <p class="text-xs font-bold text-slate-800">Verifikasi Anti-Spam</p>
+                <p class="text-[11px] text-slate-500">Jawab penjumlahan sederhana ini.</p>
+              </div>
+              <div class="flex items-center gap-2">
+                <span id="captchaLabel" class="px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-sm font-extrabold text-slate-900"></span>
+                <input id="captchaInput" type="number" required placeholder="?" class="w-16 px-2.5 py-2 rounded-xl border border-slate-200 bg-white text-center text-sm font-bold outline-none focus:border-tirta-sky" />
+                <button id="captchaRefreshBtn" type="button" class="w-9 h-9 rounded-xl bg-white border border-slate-200 hover:bg-slate-100 text-slate-600 flex items-center justify-center" title="Ganti soal">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99"/></svg>
+                </button>
+              </div>
+            </div>
+
+            <div id="feedErrorBox" class="hidden p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs sm:text-sm font-semibold"></div>
+
+            <div class="flex gap-2.5 pt-1">
+              <button type="button" data-go-view="home" class="px-5 py-3.5 rounded-2xl bg-slate-100 text-slate-700 text-sm font-bold hover:bg-slate-200 transition">Batal</button>
+              <button id="feedSubmitBtn" type="submit" class="flex-1 py-3.5 rounded-2xl bg-gradient-to-r from-tirta-sky to-tirta-teal text-white font-bold text-sm sm:text-base hover:opacity-95 shadow-sm transition disabled:opacity-50">Kirim Menfess</button>
+            </div>
+          </form>
+
+          <!-- LANGKAH 3B: HALAMAN TUJUAN NGL -->
+          <div id="flow-step-story" class="flow-step hidden bg-white rounded-3xl p-6 sm:p-8 shadow-sm border border-rose-100 text-center animate-fade-up">
+            <div class="w-16 h-16 mx-auto rounded-full bg-rose-50 text-tirta-rose flex items-center justify-center mb-4">
+              <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13.5 10.5V6.75a4.5 4.5 0 119 0v3.75M3.75 21.75h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H3.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z"/></svg>
+            </div>
+            <h2 class="text-2xl font-extrabold text-slate-900">Link NGL Siap Dibuka!</h2>
+            <p class="text-sm text-slate-600 mt-2 max-w-md mx-auto">Terima kasih sudah mendukung TirtaFess. Klik tombol di bawah untuk mengirim Menfess Story secara anonim.</p>
+            <div id="nglUrlDisplay" class="mt-5 p-3.5 rounded-2xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-700 break-all"></div>
+            <div class="mt-5 flex flex-col sm:flex-row gap-2.5">
+              <a id="openNglFinalLink" href="#" target="_blank" rel="noopener noreferrer" class="flex-1 py-3.5 px-5 rounded-2xl bg-gradient-to-r from-rose-600 to-rose-400 text-white font-extrabold text-sm hover:opacity-95 shadow-sm transition inline-flex items-center justify-center">Buka Link NGL Sekarang</a>
+              <button id="copyNglBtn" type="button" class="py-3.5 px-5 rounded-2xl bg-slate-100 text-slate-800 font-bold text-sm hover:bg-slate-200 transition">Salin Link</button>
+            </div>
+            <button type="button" data-go-view="home" class="mt-6 px-5 py-2.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold hover:bg-slate-200 transition">Kembali ke Beranda</button>
+          </div>
+
+          <!-- LANGKAH 4: SUKSES KIRIM FEED -->
+          <div id="flow-step-success" class="flow-step hidden bg-white rounded-3xl p-7 sm:p-8 shadow-sm border border-slate-200/80 text-center animate-fade-up">
+            <div class="w-16 h-16 mx-auto rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mb-4">
+              <svg class="w-9 h-9" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5"/></svg>
+            </div>
+            <h2 class="text-2xl font-extrabold text-slate-900">Menfess Berhasil Terkirim!</h2>
+            <p class="text-sm text-slate-600 mt-2">Pesanmu sudah masuk ke database dan sedang menunggu antrean moderasi admin.</p>
+            <div class="mt-6 flex flex-col gap-2.5 max-w-xs mx-auto">
+              <button type="button" data-go-view="home" class="w-full py-3 rounded-xl bg-gradient-to-r from-tirta-sky to-tirta-teal text-white font-bold text-sm hover:opacity-95 transition">Kembali ke Beranda</button>
+              <button type="button" data-start-flow="feed" class="w-full py-3 rounded-xl bg-slate-100 text-slate-700 font-bold text-sm hover:bg-slate-200 transition">Kirim Menfess Lain</button>
+              <button type="button" data-open-modal="qrisModal" class="w-full py-2.5 rounded-xl bg-teal-50 text-tirta-teal border border-teal-100 text-xs font-bold hover:bg-teal-100 transition">Traktir Admin via QRIS</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="bg-white border-t border-slate-200/80 py-6 mt-auto">
+      <div class="max-w-5xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
+        <div class="flex items-center gap-2">
+          <span class="font-bold text-slate-800">TirtaFess</span>
+          <span>•</span>
+          <span>Ruang Aman Anonim</span>
+        </div>
+        <div class="flex flex-wrap items-center justify-center gap-4">
+          <a href="https://instagram.com/tirtafess" target="_blank" rel="noopener noreferrer" class="font-bold text-slate-700 hover:text-tirta-sky transition">Instagram</a>
+          <button type="button" data-open-modal="tncModal" class="hover:text-tirta-sky font-medium transition">S&K</button>
+          <button type="button" data-open-modal="privacyModal" class="hover:text-tirta-sky font-medium transition">Privacy</button>
+          <button type="button" data-go-admin="1" class="text-slate-400 hover:text-slate-700 font-semibold transition">Admin</button>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- HALAMAN LOGIN ADMIN (FIREBASE AUTH)                                   -->
+  <!-- ===================================================================== -->
+  <section id="adminLoginShell" class="hidden min-h-screen bg-gradient-to-br from-slate-900 via-sky-950 to-teal-950 items-center justify-center p-4">
+    <div class="w-full max-w-md bg-white rounded-3xl p-7 sm:p-8 shadow-2xl animate-fade-up">
+      <div class="text-center mb-6">
+        <div class="js-brand-logo w-12 h-12 mx-auto rounded-2xl flex items-center justify-center overflow-hidden mb-3"></div>
+        <h2 class="text-2xl font-extrabold text-slate-900">Login Admin</h2>
+        <p class="text-xs text-slate-500 mt-1">Autentikasi aman dengan Firebase Authentication.</p>
+      </div>
+      <form id="adminLoginForm" class="space-y-4">
+        <div>
+          <label for="loginEmail" class="block text-xs font-bold text-slate-700 mb-1.5">Email Admin</label>
+          <input id="loginEmail" type="email" required autocomplete="email" placeholder="rmyyd17@gmail.com" class="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-tirta-sky outline-none text-sm" />
+        </div>
+        <div>
+          <label for="loginPassword" class="block text-xs font-bold text-slate-700 mb-1.5">Password</label>
+          <input id="loginPassword" type="password" required autocomplete="current-password" placeholder="Masukkan password admin" class="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-tirta-sky outline-none text-sm" />
+        </div>
+        <p id="loginError" class="hidden text-xs font-semibold text-rose-600 bg-rose-50 border border-rose-200 rounded-xl p-2.5"></p>
+        <button id="loginSubmitBtn" type="submit" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-tirta-sky to-tirta-teal text-white font-bold text-sm hover:opacity-95 transition shadow-sm">Masuk Dashboard</button>
+      </form>
+      <button type="button" data-go-view="home" class="mt-4 w-full py-2.5 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 transition">← Kembali ke Beranda</button>
+    </div>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- DASHBOARD ADMIN                                                       -->
+  <!-- ===================================================================== -->
+  <div id="adminShell" class="hidden min-h-screen bg-slate-100 flex-col lg:flex-row">
+    <aside class="lg:w-64 bg-slate-900 text-slate-200 flex flex-col shrink-0">
+      <div class="px-5 h-16 flex items-center justify-between border-b border-slate-800">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <span class="js-brand-logo w-8 h-8 rounded-xl flex items-center justify-center overflow-hidden shrink-0"></span>
+          <div class="min-w-0">
+            <p class="font-extrabold text-sm text-white truncate">TirtaFess Admin</p>
+            <span id="adminWebStatusBadge" class="inline-block text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300">Web Buka</span>
+          </div>
+        </div>
+        <button type="button" data-admin-logout="1" class="lg:hidden px-3 py-1.5 rounded-lg bg-slate-800 text-xs font-bold text-rose-300">Logout</button>
+      </div>
+      <nav class="flex lg:flex-col gap-1 p-3 overflow-x-auto no-scrollbar border-b lg:border-b-0 border-slate-800">
+        <button type="button" data-admin-tab="inbox" class="admin-nav-btn shrink-0 flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 13.5h3.86a2.25 2.25 0 012.012 1.244l.256.512a2.25 2.25 0 002.013 1.244h3.218a2.25 2.25 0 002.013-1.244l.256-.512a2.25 2.25 0 012.013-1.244h3.859M19.24 5.338a2.25 2.25 0 00-2.15-1.588H6.911a2.25 2.25 0 00-2.15 1.588L2.35 13.177a2.25 2.25 0 00-.1.661V18a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18v-4.162c0-.224-.034-.447-.1-.661L19.24 5.338z"/></svg>
+          <span>Inbox & Moderasi</span>
+          <span id="badgePendingCount" class="ml-auto px-2 py-0.5 rounded-full text-[10px] font-bold bg-tirta-sky text-white">0</span>
+        </button>
+        <button type="button" data-admin-tab="settings" class="admin-nav-btn shrink-0 flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.324.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 011.37.49l1.296 2.247a1.125 1.125 0 01-.26 1.431l-1.003.827c-.293.24-.438.613-.431.992a6.759 6.759 0 010 .255c-.007.378.138.75.43.99l1.005.828c.424.35.534.954.26 1.43l-1.298 2.247a1.125 1.125 0 01-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.57 6.57 0 01-.22.128c-.331.183-.581.495-.644.869l-.213 1.28c-.09.543-.56.941-1.11.941h-2.594c-.55 0-1.02-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 01-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 01-1.369-.49l-1.297-2.247a1.125 1.125 0 01.26-1.431l1.004-.827c.292-.24.437-.613.43-.992a6.932 6.932 0 010-.255c.007-.378-.138-.75-.43-.99l-1.004-.828a1.125 1.125 0 01-.26-1.43l1.297-2.247a1.125 1.125 0 011.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.087.22-.128.332-.183.582-.495.644-.869l.214-1.281z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+          <span>Pengaturan Website</span>
+        </button>
+      </nav>
+      <div class="hidden lg:flex flex-col gap-2 p-4 mt-auto border-t border-slate-800">
+        <p id="adminEmailLabel" class="text-[11px] text-slate-400 truncate px-1"></p>
+        <button type="button" data-go-view="home" class="w-full py-2.5 px-3 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-200 transition">Lihat Web Pengunjung</button>
+        <button type="button" data-admin-logout="1" class="w-full py-2.5 px-3 rounded-xl text-xs font-bold text-rose-300 hover:bg-rose-500/15 transition">Logout</button>
+      </div>
+    </aside>
+
+    <main class="flex-1 p-4 sm:p-6 lg:p-8 max-w-6xl w-full mx-auto">
+      <!-- TAB INBOX & MODERASI -->
+      <section id="admin-tab-inbox" class="admin-panel space-y-5 animate-fade-up">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h1 class="text-2xl font-extrabold text-slate-900">Inbox & Moderasi Menfess</h1>
+            <p class="text-sm text-slate-500">Terhubung real-time ke Cloud Firestore.</p>
+          </div>
+          <button type="button" data-go-view="home" class="lg:hidden self-start px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold">Lihat Web →</button>
+        </div>
+
+        <div id="adminStatsGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
+
+        <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm space-y-3">
+          <input id="inboxSearch" type="search" placeholder="Cari isi pesan, kategori, atau From/To..." class="w-full px-4 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-tirta-sky outline-none text-sm" />
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div id="inboxStatusTabs" class="flex gap-1.5 overflow-x-auto no-scrollbar"></div>
+            <div class="flex items-center gap-2">
+              <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold cursor-pointer">
+                <input id="selectAllInbox" type="checkbox" class="accent-sky-600" /> Pilih Semua
+              </label>
+              <button id="bulkDeleteBtn" type="button" disabled class="px-3 py-1.5 rounded-xl bg-rose-50 text-rose-600 border border-rose-200 text-xs font-bold disabled:opacity-40">Hapus Massal (<span id="selectedCount">0</span>)</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="inboxList" class="space-y-3">
+          <div class="bg-white rounded-2xl p-10 text-center border border-slate-200 text-sm text-slate-500">Memuat data dari Firestore...</div>
+        </div>
+      </section>
+
+      <!-- TAB PENGATURAN WEBSITE -->
+      <section id="admin-tab-settings" class="admin-panel hidden space-y-5 pb-20 animate-fade-up">
+        <div>
+          <h1 class="text-2xl font-extrabold text-slate-900">Pengaturan Website</h1>
+          <p class="text-sm text-slate-500">Semua perubahan langsung tersimpan ke dokumen <code>settings/main</code> di Firestore.</p>
+        </div>
+
+        <form id="settingsForm" class="space-y-5">
+          <!-- LINK & STATUS -->
+          <div class="bg-white rounded-3xl p-5 sm:p-6 border border-slate-200/80 shadow-sm space-y-4">
+            <h2 class="text-base font-extrabold text-slate-900 border-b border-slate-100 pb-2.5">1. Link Sponsor, NGL & Status Penerimaan</h2>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Link Shopee Affiliate</label>
+              <input id="setShopeeUrl" type="url" placeholder="https://shopee.co.id/..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm outline-none focus:border-tirta-sky" />
+            </div>
+            <div class="grid sm:grid-cols-12 gap-3 items-end">
+              <div class="sm:col-span-8">
+                <label class="block text-xs font-bold text-slate-700 mb-1">Link NGL (Menfess SG)</label>
+                <input id="setNglUrl" type="url" placeholder="https://ngl.link/tirtafess" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm outline-none focus:border-tirta-sky" />
+              </div>
+              <label class="sm:col-span-4 flex items-center gap-2 p-2.5 rounded-xl bg-rose-50 border border-rose-100 text-xs font-bold text-rose-800 cursor-pointer">
+                <input id="setNglActive" type="checkbox" class="accent-rose-600 w-4 h-4" /> Aktifkan NGL
+              </label>
+            </div>
+            <label class="inline-flex items-center gap-2.5 p-3 rounded-xl bg-emerald-50 border border-emerald-100 text-xs font-bold text-emerald-800 cursor-pointer">
+              <input id="setSiteOpen" type="checkbox" class="accent-emerald-600 w-4 h-4" /> Web Buka (Terima Kiriman Menfess Feed)
+            </label>
+          </div>
+
+          <!-- LOGO & QRIS -->
+          <div class="bg-white rounded-3xl p-5 sm:p-6 border border-slate-200/80 shadow-sm space-y-4">
+            <h2 class="text-base font-extrabold text-slate-900 border-b border-slate-100 pb-2.5">2. Logo TirtaFess & Gambar QRIS Donasi</h2>
+            <div class="grid sm:grid-cols-2 gap-5">
+              <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 flex flex-col items-center gap-3">
+                <div id="setLogoPrev" class="w-20 h-20 rounded-2xl bg-white border border-slate-200 flex items-center justify-center p-2 overflow-hidden"></div>
+                <div class="flex gap-2">
+                  <label class="px-3.5 py-2 rounded-xl bg-sky-50 text-tirta-sky border border-sky-200 text-xs font-bold cursor-pointer hover:bg-sky-100">
+                    Upload Logo
+                    <input id="setLogoInput" type="file" accept="image/png,image/jpeg,image/webp" class="hidden" />
+                  </label>
+                  <button id="resetLogoBtn" type="button" class="px-3.5 py-2 rounded-xl bg-slate-200 text-slate-700 text-xs font-bold hover:bg-slate-300">Reset Default</button>
+                </div>
+                <p class="text-[11px] text-slate-500 text-center">Otomatis dikompres maks. 400px</p>
+              </div>
+
+              <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 flex flex-col items-center gap-3">
+                <div id="setQrisPrev" class="w-28 h-28 rounded-2xl bg-white border border-slate-200 flex items-center justify-center p-2 overflow-hidden"></div>
+                <div class="flex gap-2">
+                  <label class="px-3.5 py-2 rounded-xl bg-teal-50 text-tirta-teal border border-teal-200 text-xs font-bold cursor-pointer hover:bg-teal-100">
+                    Upload QRIS
+                    <input id="setQrisInput" type="file" accept="image/png,image/jpeg,image/webp" class="hidden" />
+                  </label>
+                  <button id="resetQrisBtn" type="button" class="px-3.5 py-2 rounded-xl bg-slate-200 text-slate-700 text-xs font-bold hover:bg-slate-300">Hapus</button>
+                </div>
+                <p class="text-[11px] text-slate-500 text-center">Otomatis dikompres maks. 600px</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- EDITOR TEKS BERANDA -->
+          <div class="bg-white rounded-3xl p-5 sm:p-6 border border-slate-200/80 shadow-sm space-y-4">
+            <h2 class="text-base font-extrabold text-slate-900 border-b border-slate-100 pb-2.5">3. Editor Teks Beranda Depan</h2>
+            <div class="grid sm:grid-cols-2 gap-3.5">
+              <div><label class="block text-xs font-bold text-slate-700 mb-1">Badge Hero</label><input id="setHomeBadge" type="text" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50 text-sm" /></div>
+              <div><label class="block text-xs font-bold text-slate-700 mb-1">Judul Hero</label><input id="setHomeTitle" type="text" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50 text-sm" /></div>
+            </div>
+            <div><label class="block text-xs font-bold text-slate-700 mb-1">Subjudul Hero</label><textarea id="setHomeSubtitle" rows="2" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50 text-sm"></textarea></div>
+            <div class="grid sm:grid-cols-2 gap-3.5">
+              <div><label class="block text-xs font-bold text-slate-700 mb-1">Teks Tombol Feed</label><input id="setHomeFeedBtn" type="text" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50 text-sm" /></div>
+              <div><label class="block text-xs font-bold text-slate-700 mb-1">Teks Tombol Story (NGL)</label><input id="setHomeStoryBtn" type="text" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50 text-sm" /></div>
+              <div><label class="block text-xs font-bold text-slate-700 mb-1">Judul Kartu Donasi</label><input id="setHomeDonateTitle" type="text" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50 text-sm" /></div>
+              <div><label class="block text-xs font-bold text-slate-700 mb-1">Deskripsi Kartu Donasi</label><input id="setHomeDonateDesc" type="text" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50 text-sm" /></div>
+            </div>
+          </div>
+
+          <!-- S&K & FILTER KATA -->
+          <div class="bg-white rounded-3xl p-5 sm:p-6 border border-slate-200/80 shadow-sm space-y-4">
+            <h2 class="text-base font-extrabold text-slate-900 border-b border-slate-100 pb-2.5">4. Syarat & Ketentuan + Filter Kata Terlarang</h2>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Teks S&K</label>
+              <textarea id="setSkText" rows="5" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm"></textarea>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Daftar Kata Terlarang (dipisahkan koma)</label>
+              <input id="setBannedWords" type="text" placeholder="judi, slot, pinjol ilegal, doxing" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm" />
+            </div>
+          </div>
+
+          <div class="sticky bottom-3 z-30 flex justify-end bg-white/95 backdrop-blur p-3.5 rounded-2xl border border-slate-200 shadow-lg">
+            <button id="saveSettingsBtn" type="submit" class="px-6 py-2.5 rounded-xl bg-gradient-to-r from-tirta-sky to-tirta-teal text-white font-extrabold text-sm hover:opacity-95 shadow-sm transition">Simpan Pengaturan ke Firestore</button>
+          </div>
+        </form>
+
+        <!-- UBAH PASSWORD ADMIN (FIREBASE AUTH) -->
+        <div class="bg-white rounded-3xl p-5 sm:p-6 border border-slate-200/80 shadow-sm space-y-4">
+          <h2 class="text-base font-extrabold text-slate-900 border-b border-slate-100 pb-2.5">5. Ubah Password Admin (Firebase Auth)</h2>
+          <form id="changePassForm" class="grid sm:grid-cols-3 gap-3.5">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Password Saat Ini</label>
+              <input id="cpCurrent" type="password" required placeholder="Password sekarang" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Password Baru (min. 6)</label>
+              <input id="cpNew" type="password" required minlength="6" placeholder="Password baru" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Konfirmasi Password Baru</label>
+              <input id="cpConfirm" type="password" required minlength="6" placeholder="Ulangi password baru" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm outline-none" />
+            </div>
+            <div class="sm:col-span-3 flex justify-end">
+              <button id="changePassBtn" type="submit" class="px-5 py-2.5 rounded-xl bg-slate-900 text-white text-xs sm:text-sm font-bold hover:bg-slate-800 transition">Perbarui Password</button>
+            </div>
+          </form>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- FIREBASE ES MODULE SDK (10.14.1) & LOGIKA UTAMA                       -->
+  <!-- ===================================================================== -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+    import {
+      getFirestore, doc, getDoc, setDoc, addDoc, updateDoc, deleteDoc,
+      collection, onSnapshot, query, orderBy, serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+    import {
+      getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged,
+      updatePassword, EmailAuthProvider, reauthenticateWithCredential
+    } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyDvA9LJQz_eH4YB-f1bxkASKxNoSVtnirQ",
+      authDomain: "tirtafess-d0ebf.firebaseapp.com",
+      databaseURL: "https://tirtafess-d0ebf-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "tirtafess-d0ebf",
+      storageBucket: "tirtafess-d0ebf.firebasestorage.app",
+      messagingSenderId: "942747562586",
+      appId: "1:942747562586:web:5642495331d5630a6f5e63"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+    const auth = getAuth(app);
+
+    const CATEGORIES = ['Menfess', 'Curhat', 'Kasus', 'Tanya', 'Rekomendasi'];
+    const RATE_LIMIT_KEY = 'tirtafess_last_submit_ts';
+    const RATE_LIMIT_SEC = 20;
+
+    const DEFAULT_SETTINGS = {
+      shopeeUrl: 'https://shopee.co.id',
+      nglUrl: 'https://ngl.link/tirtafess',
+      nglActive: true,
+      siteOpen: true,
+      qrisBase64: '',
+      logoBase64: '',
+      skText:
+`1. Dilarang mengandung unsur SARA, ujaran kebencian, atau perundungan (bullying).
+2. Dilarang melakukan doxing / menyebarkan data pribadi (NIK, nomor HP, alamat, dll).
+3. Dilarang mengirimkan konten self-harm, kekerasan, atau promosi ilegal (judi/slot/pinjol ilegal).
+4. Untuk kategori Kasus, dilarang menyebarkan fitnah atau tuduhan tanpa dasar.
+5. Admin berhak menyunting, menolak, atau menghapus pesan yang melanggar aturan.`,
+      bannedWords: 'judi, slot, pinjol ilegal, doxing, bunuh diri, self harm',
+      homeBadge: 'Anonim • Aman • Tanpa Login',
+      homeTitle: 'Cerita lega, lapor aman di TirtaFess.',
+      homeSubtitle: 'Ruang aman untuk kirim menfess, curhat, pertanyaan, atau informasi kasus secara anonim. Setiap pesan dimoderasi admin sebelum tayang.',
+      homeFeedBtn: 'Kirim Menfess / Curhat (IG Feed)',
+      homeStoryBtn: 'Kirim Menfess SG (via NGL)',
+      homeDonateTitle: 'Traktir Admin / Donasi QRIS',
+      homeDonateDesc: 'Dukungan sukarela kamu membantu TirtaFess tetap aktif dan terjaga setiap hari.',
+    };
+
+    const PNG_THEMES = [
+      { id: 'biru', name: 'Biru Tirta', swatch: 'linear-gradient(135deg,#0284c7,#0d9488)' },
+      { id: 'kasus', name: 'Kasus Editorial', swatch: 'linear-gradient(135deg,#111827,#9f1239)' },
+      { id: 'sunset', name: 'Sunset Hangat', swatch: 'linear-gradient(135deg,#f97316,#ec4899)' },
+      { id: 'minimalis', name: 'Minimalis Putih', swatch: 'linear-gradient(135deg,#f8fafc,#e2e8f0)' },
+    ];
+
+    let appSettings = { ...DEFAULT_SETTINGS };
+    let menfessList = [];
+    let unsubMenfess = null;
+    let currentUser = null;
+
+    let flowMode = 'feed';
+    let selectedCategory = 'Menfess';
+    let stagedPhotoBase64 = '';
+    let adInterval = null;
+    let adUnlocked = false;
+    let captchaAns = 0;
+
+    let adminTab = 'inbox';
+    let inboxStatusFilter = 'all';
+    let selectedIds = new Set();
+    let activePngMsg = null;
+    let activePngTheme = 'biru';
+    let confirmCallback = null;
+
+    let pendingLogoBase64 = null;
+    let pendingQrisBase64 = null;
+
+    // Helpers
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function safeUrl(url, fallback = '#') {
+      try {
+        const u = new URL(String(url || '').trim());
+        return (u.protocol === 'http:' || u.protocol === 'https:') ? u.href : fallback;
+      } catch { return fallback; }
+    }
+
+    function toast(msg, type = 'info') {
+      const colors = { success: 'bg-emerald-600', error: 'bg-rose-600', warning: 'bg-amber-600', info: 'bg-slate-900' };
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto px-4 py-3 rounded-2xl text-white text-xs sm:text-sm font-semibold shadow-lg animate-fade-up ${colors[type] || colors.info}`;
+      el.textContent = msg;
+      document.getElementById('toastWrap').appendChild(el);
+      setTimeout(() => { el.style.opacity = '0'; el.style.transition = 'opacity .25s'; setTimeout(() => el.remove(), 260); }, 3400);
+    }
+
+    function askConfirm(title, desc, fn, okText = 'Ya, Lanjutkan') {
+      document.getElementById('confirmTitle').textContent = title;
+      document.getElementById('confirmDesc').textContent = desc;
+      document.getElementById('confirmOk').textContent = okText;
+      confirmCallback = fn;
+      const m = document.getElementById('confirmModal');
+      m.classList.remove('hidden'); m.classList.add('flex');
+    }
+    function closeConfirm() {
+      const m = document.getElementById('confirmModal');
+      m.classList.add('hidden'); m.classList.remove('flex');
+      confirmCallback = null;
+    }
+
+    function openModal(id) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      if (id === 'tncModal') document.getElementById('tncModalText').textContent = appSettings.skText;
+      if (id === 'qrisModal') {
+        const box = document.getElementById('qrisModalBox');
+        if (appSettings.qrisBase64) {
+          box.innerHTML = `<img src="${escapeHtml(appSettings.qrisBase64)}" alt="QRIS Donasi" class="max-h-60 w-auto rounded-xl object-contain"/>`;
+        } else {
+          box.innerHTML = `<p class="text-xs font-semibold text-slate-500 text-center">Gambar QRIS belum diunggah oleh admin.<br/>Silakan unggah di Dashboard Admin → Pengaturan.</p>`;
+        }
+      }
+      el.classList.remove('hidden'); el.classList.add('flex');
+    }
+    function closeModal(id) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.classList.add('hidden'); el.classList.remove('flex');
+    }
+
+    function defaultLogoSvg() {
+      return `<svg viewBox="0 0 40 40" class="w-full h-full" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="tg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#0284c7"/><stop offset="100%" stop-color="#0d9488"/></linearGradient></defs><rect width="40" height="40" rx="12" fill="url(#tg)"/><path d="M20 9.5c4.6 5.2 7.5 8.8 7.5 12.2a7.5 7.5 0 1 1-15 0c0-3.4 2.9-7 7.5-12.2z" fill="#fff"/></svg>`;
+    }
+
+    function renderBrandLogo() {
+      const logo = appSettings.logoBase64;
+      document.querySelectorAll('.js-brand-logo').forEach((el) => {
+        el.innerHTML = logo ? `<img src="${escapeHtml(logo)}" alt="TirtaFess" class="w-full h-full object-contain"/>` : defaultLogoSvg();
+      });
+    }
+
+    // Kompresi Gambar Client-Side via Canvas (<= ~250KB agar aman di Firestore Spark)
+    function compressImage(file, maxWidth, keepAlpha = false) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error('Gagal membaca file.'));
+        reader.onload = () => {
+          const img = new Image();
+          img.onerror = () => reject(new Error('File bukan gambar valid.'));
+          img.onload = () => {
+            let { width, height } = img;
+            if (width > maxWidth) {
+              height = Math.round(height * (maxWidth / width));
+              width = maxWidth;
+            }
+            const c = document.createElement('canvas');
+            c.width = width; c.height = height;
+            const ctx = c.getContext('2d');
+            if (!keepAlpha) {
+              ctx.fillStyle = '#ffffff';
+              ctx.fillRect(0, 0, width, height);
+            }
+            ctx.drawImage(img, 0, 0, width, height);
+            const mime = keepAlpha ? 'image/webp' : 'image/jpeg';
+            let quality = 0.78;
+            let dataUrl = c.toDataURL(mime, quality);
+            // Turunkan kualitas jika masih > 250KB
+            while (dataUrl.length * 0.75 > 250 * 1024 && quality > 0.35) {
+              quality -= 0.08;
+              dataUrl = c.toDataURL(mime, quality);
+            }
+            const kb = Math.round((dataUrl.length * 0.75) / 1024);
+            resolve({ dataUrl, kb });
+          };
+          img.src = String(reader.result);
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    // Muat Pengaturan dari Firestore `settings/main`
+    async function loadSettingsFromFirestore() {
+      try {
+        const snap = await getDoc(doc(db, 'settings', 'main'));
+        if (snap.exists()) {
+          appSettings = { ...DEFAULT_SETTINGS, ...snap.data() };
+        }
+      } catch (err) {
+        console.warn('Gagal memuat settings/main:', err);
+      }
+      applySettingsToUI();
+    }
+
+    function applySettingsToUI() {
+      renderBrandLogo();
+      document.getElementById('homeBadgeText').textContent = appSettings.homeBadge || DEFAULT_SETTINGS.homeBadge;
+      document.getElementById('homeTitleText').textContent = appSettings.homeTitle || DEFAULT_SETTINGS.homeTitle;
+      document.getElementById('homeSubtitleText').textContent = appSettings.homeSubtitle || DEFAULT_SETTINGS.homeSubtitle;
+      document.getElementById('homeFeedBtnText').textContent = appSettings.homeFeedBtn || DEFAULT_SETTINGS.homeFeedBtn;
+      document.getElementById('homeStoryBtnText').textContent = appSettings.homeStoryBtn || DEFAULT_SETTINGS.homeStoryBtn;
+      document.getElementById('homeDonateTitleText').textContent = appSettings.homeDonateTitle || DEFAULT_SETTINGS.homeDonateTitle;
+      document.getElementById('homeDonateDescText').textContent = appSettings.homeDonateDesc || DEFAULT_SETTINGS.homeDonateDesc;
+
+      const isOpen = appSettings.siteOpen !== false;
+      document.getElementById('homeClosedBanner').classList.toggle('hidden', isOpen);
+      document.getElementById('ctaFeedBtn').disabled = !isOpen;
+      document.getElementById('storyDisabledBadge').classList.toggle('hidden', appSettings.nglActive !== false);
+
+      const badge = document.getElementById('adminWebStatusBadge');
+      badge.textContent = isOpen ? 'Web Buka' : 'Web Tutup';
+      badge.className = `inline-block text-[10px] font-bold px-2 py-0.5 rounded-full ${isOpen ? 'bg-emerald-500/20 text-emerald-300' : 'bg-amber-500/20 text-amber-300'}`;
+    }
+
+    // View Routing
+    function showVisitorView(view) {
+      document.getElementById('visitorShell').classList.remove('hidden');
+      document.getElementById('adminLoginShell').classList.add('hidden');
+      document.getElementById('adminLoginShell').classList.remove('flex');
+      document.getElementById('adminShell').classList.add('hidden');
+      document.getElementById('adminShell').classList.remove('flex');
+      document.querySelectorAll('.visitor-view').forEach((v) => v.classList.add('hidden'));
+      document.getElementById(`view-${view}`).classList.remove('hidden');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function showAdminArea() {
+      document.getElementById('visitorShell').classList.add('hidden');
+      if (currentUser) {
+        document.getElementById('adminLoginShell').classList.add('hidden');
+        document.getElementById('adminLoginShell').classList.remove('flex');
+        const sh = document.getElementById('adminShell');
+        sh.classList.remove('hidden'); sh.classList.add('flex');
+        document.getElementById('adminEmailLabel').textContent = currentUser.email || '';
+        switchAdminTab(adminTab);
+        startMenfessListener();
+      } else {
+        document.getElementById('adminShell').classList.add('hidden');
+        document.getElementById('adminShell').classList.remove('flex');
+        const lg = document.getElementById('adminLoginShell');
+        lg.classList.remove('hidden'); lg.classList.add('flex');
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function switchAdminTab(tab) {
+      adminTab = tab;
+      document.querySelectorAll('.admin-panel').forEach((p) => p.classList.add('hidden'));
+      document.getElementById(`admin-tab-${tab}`).classList.remove('hidden');
+      document.querySelectorAll('.admin-nav-btn').forEach((b) => {
+        const act = b.dataset.adminTab === tab;
+        b.classList.toggle('bg-tirta-sky', act);
+        b.classList.toggle('text-white', act);
+        b.classList.toggle('text-slate-300', !act);
+        b.classList.toggle('hover:bg-slate-800', !act);
+      });
+      if (tab === 'settings') fillSettingsForm();
+    }
+
+    // Alur Pengunjung
+    function startFlow(mode) {
+      if (mode === 'feed' && appSettings.siteOpen === false) {
+        toast('Penerimaan Menfess sedang ditutup sementara oleh admin.', 'warning'); return;
+      }
+      if (mode === 'story' && appSettings.nglActive === false) {
+        toast('Menfess SG (via NGL) sedang dinonaktifkan admin.', 'warning'); return;
+      }
+      flowMode = mode;
+      adUnlocked = false;
+      if (adInterval) clearInterval(adInterval);
+
+      const badge = document.getElementById('flowModeBadge');
+      badge.textContent = mode === 'feed' ? 'Jalur: Menfess IG Feed' : 'Jalur: Menfess SG (via NGL)';
+      badge.className = `px-3.5 py-1 rounded-full text-xs font-extrabold mb-4 ${mode === 'feed' ? 'bg-sky-100 text-tirta-sky' : 'bg-rose-100 text-tirta-rose'}`;
+      document.getElementById('flowTncText').textContent = appSettings.skText || DEFAULT_SETTINGS.skText;
+      document.getElementById('flowTncCheck').checked = false;
+      document.getElementById('flowTncNextBtn').disabled = true;
+      document.getElementById('adTargetLabel').textContent = mode === 'feed' ? 'formulir menfess IG Feed' : 'link NGL resmi TirtaFess';
+      document.getElementById('adNextBtn').textContent = mode === 'feed' ? 'Lanjut Tulis Menfess →' : 'Lanjut ke Link NGL →';
+
+      setFlowStep('tnc');
+      showVisitorView('flow');
+    }
+
+    function setFlowStep(step) {
+      document.querySelectorAll('.flow-step').forEach((s) => s.classList.add('hidden'));
+      document.getElementById(`flow-step-${step}`).classList.remove('hidden');
+      const s1 = document.getElementById('progStep1');
+      const s2 = document.getElementById('progStep2');
+      const s3 = document.getElementById('progStep3');
+      const activeCls = flowMode === 'feed' ? 'bg-tirta-sky text-white' : 'bg-tirta-rose text-white';
+      const doneCls = 'bg-emerald-100 text-emerald-700';
+      const idleCls = 'bg-slate-200 text-slate-500';
+      s1.className = `px-3 py-1.5 rounded-full ${step === 'tnc' ? activeCls : doneCls}`;
+      s2.className = `px-3 py-1.5 rounded-full ${step === 'ad' ? activeCls : step === 'tnc' ? idleCls : doneCls}`;
+      s3.className = `px-3 py-1.5 rounded-full ${(step === 'feed' || step === 'story' || step === 'success') ? activeCls : idleCls}`;
+
+      if (step === 'ad') {
+        document.getElementById('adProgressBar').style.width = '0%';
+        document.getElementById('adNextBtn').disabled = true;
+        document.getElementById('adStatusText').textContent = 'Terkunci — klik tombol sponsor di atas terlebih dahulu.';
+        document.getElementById('adLockCircle').className = 'w-16 h-16 mx-auto rounded-2xl bg-orange-50 text-orange-600 border border-orange-100 flex items-center justify-center mb-4 transition';
+      }
+      if (step === 'feed') {
+        renderCategoryPills();
+        generateCaptcha();
+      }
+      if (step === 'story') {
+        const url = safeUrl(appSettings.nglUrl, 'https://ngl.link/tirtafess');
+        document.getElementById('nglUrlDisplay').textContent = url;
+        document.getElementById('openNglFinalLink').href = url;
+      }
+    }
+
+    function renderCategoryPills() {
+      document.getElementById('feedCategoryGrid').innerHTML = CATEGORIES.map((c) => {
+        const act = c === selectedCategory;
+        const isKasus = c === 'Kasus';
+        const cls = act
+          ? (isKasus ? 'bg-amber-600 text-white border-amber-600' : 'bg-tirta-sky text-white border-tirta-sky')
+          : (isKasus ? 'bg-amber-50 text-amber-800 border-amber-200' : 'bg-slate-50 text-slate-600 border-slate-200');
+        return `<button type="button" data-pick-cat="${escapeHtml(c)}" class="px-4 py-2 rounded-full text-xs sm:text-sm font-bold border transition ${cls}">${escapeHtml(c)}</button>`;
+      }).join('');
+      document.getElementById('kasusReminder').classList.toggle('hidden', selectedCategory !== 'Kasus');
+    }
+
+    function generateCaptcha() {
+      const a = Math.floor(Math.random() * 9) + 1;
+      const b = Math.floor(Math.random() * 9) + 1;
+      captchaAns = a + b;
+      document.getElementById('captchaLabel').textContent = `${a} + ${b} = ?`;
+      document.getElementById('captchaInput').value = '';
+    }
+
+    function handleSponsorClick() {
+      const url = safeUrl(appSettings.shopeeUrl, 'https://shopee.co.id');
+      window.open(url, '_blank', 'noopener,noreferrer');
+      if (adUnlocked) return;
+      if (adInterval) clearInterval(adInterval);
+      const total = 4;
+      let rem = total;
+      const bar = document.getElementById('adProgressBar');
+      const txt = document.getElementById('adStatusText');
+      const tick = () => {
+        const pct = Math.round(((total - rem) / total) * 100);
+        bar.style.width = `${pct}%`;
+        if (rem <= 0) {
+          clearInterval(adInterval);
+          adUnlocked = true;
+          document.getElementById('adNextBtn').disabled = false;
+          txt.textContent = 'Akses terbuka! Silakan klik tombol lanjut di bawah.';
+          document.getElementById('adLockCircle').className = 'w-16 h-16 mx-auto rounded-2xl bg-emerald-50 text-emerald-600 border border-emerald-200 flex items-center justify-center mb-4 transition';
+        } else {
+          txt.textContent = `Membuka akses dalam ${rem} detik...`;
+        }
+      };
+      tick();
+      adInterval = setInterval(() => { rem -= 1; tick(); }, 1000);
+    }
+
+    // Firestore Real-time Listener untuk Admin Inbox
+    function startMenfessListener() {
+      if (unsubMenfess) return;
+      const q = query(collection(db, 'menfess'), orderBy('createdAt', 'desc'));
+      unsubMenfess = onSnapshot(q, (snap) => {
+        menfessList = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+        renderInbox();
+      }, (err) => {
+        console.error('Firestore onSnapshot error:', err);
+        toast('Gagal memuat inbox dari Firestore. Periksa Security Rules.', 'error');
+      });
+    }
+
+    function stopMenfessListener() {
+      if (unsubMenfess) { unsubMenfess(); unsubMenfess = null; }
+      menfessList = [];
+    }
+
+    function renderInbox() {
+      const total = menfessList.length;
+      const pending = menfessList.filter((m) => m.status === 'pending').length;
+      const ready = menfessList.filter((m) => m.status === 'ready').length;
+      const posted = menfessList.filter((m) => m.status === 'posted').length;
+      document.getElementById('badgePendingCount').textContent = String(pending);
+
+      document.getElementById('adminStatsGrid').innerHTML = [
+        { l: 'Total', v: total, c: 'text-slate-900' },
+        { l: 'Menunggu', v: pending, c: 'text-amber-600' },
+        { l: 'Siap Posting', v: ready, c: 'text-tirta-sky' },
+        { l: 'Sudah Diposting', v: posted, c: 'text-emerald-600' },
+      ].map((s) => `<div class="bg-white rounded-2xl p-3.5 border border-slate-200/80 shadow-sm"><p class="text-[10px] font-bold text-slate-500 uppercase">${s.l}</p><p class="text-xl font-extrabold mt-0.5 ${s.c}">${s.v}</p></div>`).join('');
+
+      const tabs = [
+        { k: 'all', l: 'Semua' },
+        { k: 'pending', l: 'Menunggu' },
+        { k: 'ready', l: 'Siap Posting' },
+        { k: 'posted', l: 'Sudah Diposting' },
+      ];
+      document.getElementById('inboxStatusTabs').innerHTML = tabs.map((t) =>
+        `<button type="button" data-inbox-status="${t.k}" class="shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold transition ${inboxStatusFilter === t.k ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">${t.l}</button>`
+      ).join('');
+
+      const searchQ = (document.getElementById('inboxSearch').value || '').toLowerCase();
+      const filtered = menfessList.filter((m) => {
+        const matchSt = inboxStatusFilter === 'all' || m.status === inboxStatusFilter;
+        const hay = `${m.category || ''} ${m.message || ''} ${m.fromTo || ''}`.toLowerCase();
+        return matchSt && (!searchQ || hay.includes(searchQ));
+      });
+
+      const stMap = {
+        pending: { l: 'Menunggu', c: 'bg-amber-50 text-amber-700 border-amber-200' },
+        ready: { l: 'Siap Posting', c: 'bg-sky-50 text-sky-700 border-sky-200' },
+        posted: { l: 'Sudah Diposting', c: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
+      };
+
+      const container = document.getElementById('inboxList');
+      if (!filtered.length) {
+        container.innerHTML = `<div class="bg-white rounded-2xl p-10 text-center border border-slate-200 text-sm font-semibold text-slate-500">Belum ada menfess sesuai filter.</div>`;
+      } else {
+        container.innerHTML = filtered.map((m) => {
+          const st = stMap[m.status] || stMap.pending;
+          const catCls = m.category === 'Kasus' ? 'bg-amber-100 text-amber-900 border-amber-300' : 'bg-sky-50 text-tirta-sky border-sky-100';
+          const timeStr = m.createdAt?.toDate ? m.createdAt.toDate().toLocaleString('id-ID') : '';
+          return `<article class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-sm flex items-start gap-3">
+            <input type="checkbox" data-sel-msg="${escapeHtml(m.id)}" ${selectedIds.has(m.id) ? 'checked' : ''} class="mt-1 accent-sky-600 cursor-pointer shrink-0"/>
+            <div class="flex-1 min-w-0">
+              <div class="flex flex-wrap items-center gap-2 mb-1.5">
+                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${catCls}">${escapeHtml(m.category || 'Menfess')}</span>
+                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${st.c}">${st.l}</span>
+                ${timeStr ? `<span class="text-[11px] text-slate-400 sm:ml-auto">${escapeHtml(timeStr)}</span>` : ''}
+              </div>
+              ${m.fromTo ? `<p class="text-xs font-semibold text-slate-500 mb-1">${escapeHtml(m.fromTo)}</p>` : ''}
+              <p class="text-sm text-slate-800 whitespace-pre-line break-words leading-relaxed">${escapeHtml(m.message || '')}</p>
+              ${m.photoBase64 ? `<img src="${escapeHtml(m.photoBase64)}" data-zoom-photo="${escapeHtml(m.id)}" alt="Lampiran" class="mt-3 h-28 w-auto rounded-xl object-cover border border-slate-200 cursor-zoom-in hover:opacity-90 transition"/>` : ''}
+              <div class="mt-3.5 pt-3 border-t border-slate-100 flex flex-wrap gap-2">
+                <button type="button" data-open-png="${escapeHtml(m.id)}" class="px-3 py-1.5 rounded-xl bg-gradient-to-r from-tirta-sky to-tirta-teal text-white text-xs font-bold">Generate PNG</button>
+                <button type="button" data-set-st="${escapeHtml(m.id)}" data-st="pending" class="px-3 py-1.5 rounded-xl bg-amber-50 text-amber-700 border border-amber-200 text-xs font-bold">Menunggu</button>
+                <button type="button" data-set-st="${escapeHtml(m.id)}" data-st="ready" class="px-3 py-1.5 rounded-xl bg-sky-50 text-sky-700 border border-sky-200 text-xs font-bold">Siap Posting</button>
+                <button type="button" data-set-st="${escapeHtml(m.id)}" data-st="posted" class="px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-bold">Sudah Diposting</button>
+                <button type="button" data-del-msg="${escapeHtml(m.id)}" class="ml-auto px-3 py-1.5 rounded-xl bg-rose-50 text-rose-600 border border-rose-200 text-xs font-bold">Hapus</button>
+              </div>
+            </div>
+          </article>`;
+        }).join('');
+      }
+
+      document.getElementById('selectedCount').textContent = String(selectedIds.size);
+      document.getElementById('bulkDeleteBtn').disabled = selectedIds.size === 0;
+      document.getElementById('selectAllInbox').checked = filtered.length > 0 && filtered.every((m) => selectedIds.has(m.id));
+    }
+
+    // PNG Generator 4:5 (1080 x 1350 px) — TANPA TANGGAL/JAM/WAKTU
+    function loadImg(src) {
+      return new Promise((res) => {
+        if (!src) return res(null);
+        const img = new Image();
+        img.onload = () => res(img);
+        img.onerror = () => res(null);
+        img.src = src;
+      });
+    }
+
+    function rRect(ctx, x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r);
+      ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r);
+      ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+    }
+
+    function wrapText(ctx, text, maxW) {
+      const lines = [];
+      String(text || '').split('\n').forEach((para) => {
+        const words = para.split(/\s+/).filter(Boolean);
+        if (!words.length) { lines.push(''); return; }
+        let cur = words[0];
+        for (let i = 1; i < words.length; i++) {
+          const test = `${cur} ${words[i]}`;
+          if (ctx.measureText(test).width > maxW) { lines.push(cur); cur = words[i]; }
+          else cur = test;
+        }
+        lines.push(cur);
+      });
+      return lines;
+    }
+
+    function openPngGenerator(msg) {
+      activePngMsg = msg;
+      activePngTheme = msg.category === 'Kasus' ? 'kasus' : 'biru';
+      document.getElementById('pngShowPhoto').checked = !!msg.photoBase64;
+      renderPngThemes();
+      openModal('pngModal');
+      drawPngCanvas();
+    }
+
+    function renderPngThemes() {
+      document.getElementById('pngThemeGrid').innerHTML = PNG_THEMES.map((t) =>
+        `<button type="button" data-pick-theme="${t.id}" class="flex items-center gap-2 p-2.5 rounded-xl border-2 text-left transition ${activePngTheme === t.id ? 'border-tirta-sky bg-sky-50' : 'border-slate-200 bg-white'}">
+          <span class="w-7 h-7 rounded-lg shrink-0 border border-slate-200/60" style="background:${t.swatch}"></span>
+          <span class="text-xs font-bold text-slate-800">${t.name}</span>
+        </button>`
+      ).join('');
+    }
+
+    async function drawPngCanvas() {
+      if (!activePngMsg) return;
+      const canvas = document.getElementById('igCanvas');
+      const ctx = canvas.getContext('2d');
+      const W = 1080, H = 1350;
+      const showPhoto = document.getElementById('pngShowPhoto').checked && !!activePngMsg.photoBase64;
+
+      const palettes = {
+        biru: { b1: '#0284c7', b2: '#0d9488', card: '#ffffff', text: '#0f172a', mut: '#475569', bgBadge: '#e0f2fe', txBadge: '#0369a1', foot: '#ffffff' },
+        kasus: { b1: '#111827', b2: '#881337', card: '#1f2937', text: '#f9fafb', mut: '#fda4af', bgBadge: '#be123c', txBadge: '#ffffff', foot: '#fecdd3' },
+        sunset: { b1: '#f97316', b2: '#ec4899', card: '#fffdf9', text: '#1f2937', mut: '#9a3412', bgBadge: '#ffedd5', txBadge: '#c2410c', foot: '#ffffff' },
+        minimalis: { b1: '#f1f5f9', b2: '#e2e8f0', card: '#ffffff', text: '#0f172a', mut: '#64748b', bgBadge: '#f1f5f9', txBadge: '#0f172a', foot: '#334155' },
+      };
+      const p = palettes[activePngTheme] || palettes.biru;
+      const [logoImg, photoImg] = await Promise.all([
+        appSettings.logoBase64 ? loadImg(appSettings.logoBase64) : Promise.resolve(null),
+        showPhoto ? loadImg(activePngMsg.photoBase64) : Promise.resolve(null),
+      ]);
+
+      // Background gradient
+      const g = ctx.createLinearGradient(0, 0, W, H);
+      g.addColorStop(0, p.b1); g.addColorStop(1, p.b2);
+      ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+
+      // Header: Logo + TirtaFess (TANPA TANGGAL/JAM)
+      const brandLabel = 'TirtaFess';
+      ctx.font = '800 40px Inter, sans-serif';
+      const tw = ctx.measureText(brandLabel).width;
+      const totalW = 62 + 16 + tw;
+      const sx = (W - totalW) / 2;
+      if (logoImg) {
+        ctx.save(); rRect(ctx, sx, 74, 62, 62, 14); ctx.clip();
+        const r = Math.min(62 / logoImg.width, 62 / logoImg.height);
+        const dw = logoImg.width * r, dh = logoImg.height * r;
+        ctx.drawImage(logoImg, sx + (62 - dw) / 2, 74 + (62 - dh) / 2, dw, dh);
+        ctx.restore();
+      } else {
+        rRect(ctx, sx, 74, 62, 62, 16);
+        ctx.fillStyle = activePngTheme === 'minimalis' ? '#0284c7' : 'rgba(255,255,255,0.22)';
+        ctx.fill();
+        ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center'; ctx.font = '800 32px Inter, sans-serif';
+        ctx.fillText('T', sx + 31, 117);
+      }
+      ctx.fillStyle = p.foot; ctx.font = '800 40px Inter, sans-serif'; ctx.textAlign = 'left';
+      ctx.fillText(brandLabel, sx + 78, 119);
+
+      // Main Card
+      const cx = 76, cy = 176, cw = W - cx * 2, ch = 995;
+      ctx.save();
+      ctx.shadowColor = 'rgba(15,23,42,0.16)'; ctx.shadowBlur = 40; ctx.shadowOffsetY = 18;
+      rRect(ctx, cx, cy, cw, ch, 44); ctx.fillStyle = p.card; ctx.fill();
+      ctx.restore();
+
+      const px = 66, ix = cx + px, iw = cw - px * 2;
+      let y = cy + 84;
+
+      // Badge Kategori
+      ctx.font = '800 26px Inter, sans-serif';
+      const catTxt = (activePngMsg.category || 'Menfess').toUpperCase();
+      const bw = ctx.measureText(catTxt).width + 52;
+      rRect(ctx, ix, y - 36, bw, 52, 26);
+      ctx.fillStyle = (activePngMsg.category === 'Kasus' && activePngTheme !== 'kasus') ? '#fef3c7' : p.bgBadge;
+      ctx.fill();
+      ctx.fillStyle = (activePngMsg.category === 'Kasus' && activePngTheme !== 'kasus') ? '#b45309' : p.txBadge;
+      ctx.textAlign = 'left'; ctx.fillText(catTxt, ix + 26, y - 1);
+      y += 62;
+
+      // From / To
+      if (activePngMsg.fromTo) {
+        ctx.font = '600 26px Inter, sans-serif'; ctx.fillStyle = p.mut;
+        const ftLines = wrapText(ctx, activePngMsg.fromTo, iw);
+        ftLines.slice(0, 2).forEach((fl) => { ctx.fillText(fl, ix, y); y += 36; });
+        y += 14;
+      }
+
+      // Foto Lampiran
+      let bottomLimit = cy + ch - 60;
+      if (photoImg) {
+        const ph = 390, py = bottomLimit - ph;
+        ctx.save(); rRect(ctx, ix, py, iw, ph, 26); ctx.clip();
+        ctx.fillStyle = activePngTheme === 'kasus' ? '#0f172a' : '#f1f5f9';
+        ctx.fillRect(ix, py, iw, ph);
+        const ratio = Math.max(iw / photoImg.width, ph / photoImg.height);
+        const dw = photoImg.width * ratio, dh = photoImg.height * ratio;
+        ctx.drawImage(photoImg, ix + (iw - dw) / 2, py + (ph - dh) / 2, dw, dh);
+        ctx.restore();
+        bottomLimit = py - 34;
+      }
+
+      // Pesan Adaptif
+      const availH = Math.max(120, bottomLimit - y);
+      let fSize = 46;
+      for (let fs = 54; fs >= 24; fs -= 2) {
+        ctx.font = `600 ${fs}px Inter, sans-serif`;
+        const tl = wrapText(ctx, activePngMsg.message || '', iw);
+        if (tl.length * fs * 1.46 <= availH) { fSize = fs; break; }
+      }
+      ctx.font = `600 ${fSize}px Inter, sans-serif`;
+      ctx.fillStyle = p.text; ctx.textAlign = 'left';
+      const lines = wrapText(ctx, activePngMsg.message || '', iw);
+      const lh = fSize * 1.46;
+      let ty = y + Math.max(0, (availH - lines.length * lh) / 2) + fSize * 0.85;
+      lines.forEach((l) => { if (ty < bottomLimit) { ctx.fillText(l, ix, ty); ty += lh; } });
+
+      // Footer Handle IG saja (TANPA TANGGAL/JAM)
+      ctx.fillStyle = p.foot; ctx.textAlign = 'center';
+      ctx.font = '700 32px Inter, sans-serif';
+      ctx.fillText('@tirtafess', W / 2, 1265);
+    }
+
+    // Settings Form
+    function fillSettingsForm() {
+      pendingLogoBase64 = appSettings.logoBase64 || '';
+      pendingQrisBase64 = appSettings.qrisBase64 || '';
+      document.getElementById('setShopeeUrl').value = appSettings.shopeeUrl || '';
+      document.getElementById('setNglUrl').value = appSettings.nglUrl || '';
+      document.getElementById('setNglActive').checked = appSettings.nglActive !== false;
+      document.getElementById('setSiteOpen').checked = appSettings.siteOpen !== false;
+      document.getElementById('setLogoPrev').innerHTML = pendingLogoBase64 ? `<img src="${escapeHtml(pendingLogoBase64)}" class="w-full h-full object-contain"/>` : defaultLogoSvg();
+      document.getElementById('setQrisPrev').innerHTML = pendingQrisBase64 ? `<img src="${escapeHtml(pendingQrisBase64)}" class="w-full h-full object-contain"/>` : '<span class="text-[11px] font-semibold text-slate-400">Belum ada</span>';
+      document.getElementById('setHomeBadge').value = appSettings.homeBadge || '';
+      document.getElementById('setHomeTitle').value = appSettings.homeTitle || '';
+      document.getElementById('setHomeSubtitle').value = appSettings.homeSubtitle || '';
+      document.getElementById('setHomeFeedBtn').value = appSettings.homeFeedBtn || '';
+      document.getElementById('setHomeStoryBtn').value = appSettings.homeStoryBtn || '';
+      document.getElementById('setHomeDonateTitle').value = appSettings.homeDonateTitle || '';
+      document.getElementById('setHomeDonateDesc').value = appSettings.homeDonateDesc || '';
+      document.getElementById('setSkText').value = appSettings.skText || '';
+      document.getElementById('setBannedWords').value = appSettings.bannedWords || '';
+    }
+
+    // Event Bindings
+    function bindEvents() {
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') { ['qrisModal', 'tncModal', 'privacyModal', 'photoLightbox', 'pngModal'].forEach(closeModal); closeConfirm(); }
+      });
+
+      document.body.addEventListener('click', (e) => {
+        const back = e.target.closest('[data-backdrop-close]');
+        if (back && e.target === back) { closeModal(back.dataset.backdropClose); return; }
+        const cm = e.target.closest('[data-close-modal]');
+        if (cm) { closeModal(cm.dataset.closeModal); return; }
+        const om = e.target.closest('[data-open-modal]');
+        if (om) { openModal(om.dataset.openModal); return; }
+        const gv = e.target.closest('[data-go-view]');
+        if (gv) { window.location.hash = ''; showVisitorView(gv.dataset.goView); return; }
+        const sf = e.target.closest('[data-start-flow]');
+        if (sf) { startFlow(sf.dataset.startFlow); return; }
+        const ga = e.target.closest('[data-go-admin]');
+        if (ga) { window.location.hash = '#admin'; showAdminArea(); return; }
+        const lo = e.target.closest('[data-admin-logout]');
+        if (lo) {
+          signOut(auth).then(() => {
+            stopMenfessListener();
+            window.location.hash = '';
+            showVisitorView('home');
+            toast('Berhasil logout dari admin.', 'info');
+          });
+          return;
+        }
+        const pc = e.target.closest('[data-pick-cat]');
+        if (pc) { selectedCategory = pc.dataset.pickCat; renderCategoryPills(); return; }
+        const at = e.target.closest('[data-admin-tab]');
+        if (at) { switchAdminTab(at.dataset.adminTab); return; }
+        const is = e.target.closest('[data-inbox-status]');
+        if (is) { inboxStatusFilter = is.dataset.inboxStatus; renderInbox(); return; }
+        const op = e.target.closest('[data-open-png]');
+        if (op) {
+          const m = menfessList.find((x) => x.id === op.dataset.openPng);
+          if (m) openPngGenerator(m);
+          return;
+        }
+        const zp = e.target.closest('[data-zoom-photo]');
+        if (zp) {
+          const m = menfessList.find((x) => x.id === zp.dataset.zoomPhoto);
+          if (m && m.photoBase64) {
+            document.getElementById('lightboxImg').src = m.photoBase64;
+            document.getElementById('lightboxCaption').textContent = m.category || 'Menfess';
+            openModal('photoLightbox');
+          }
+          return;
+        }
+        const ss = e.target.closest('[data-set-st]');
+        if (ss) {
+          const id = ss.dataset.setSt;
+          const st = ss.dataset.st;
+          updateDoc(doc(db, 'menfess', id), { status: st })
+            .then(() => toast('Status menfess diperbarui.', 'success'))
+            .catch(() => toast('Gagal mengubah status.', 'error'));
+          return;
+        }
+        const dm = e.target.closest('[data-del-msg]');
+        if (dm) {
+          const id = dm.dataset.delMsg;
+          askConfirm('Hapus Menfess?', 'Pesan ini akan dihapus permanen dari Firestore.', async () => {
+            try {
+              await deleteDoc(doc(db, 'menfess', id));
+              selectedIds.delete(id);
+              toast('Menfess berhasil dihapus.', 'info');
+            } catch { toast('Gagal menghapus menfess.', 'error'); }
+          }, 'Ya, Hapus');
+          return;
+        }
+        const pt = e.target.closest('[data-pick-theme]');
+        if (pt) { activePngTheme = pt.dataset.pickTheme; renderPngThemes(); drawPngCanvas(); }
+      });
+
+      document.getElementById('confirmCancel').addEventListener('click', closeConfirm);
+      document.getElementById('confirmOk').addEventListener('click', () => { if (confirmCallback) confirmCallback(); closeConfirm(); });
+      document.getElementById('flowTncCheck').addEventListener('change', (e) => { document.getElementById('flowTncNextBtn').disabled = !e.target.checked; });
+      document.getElementById('flowTncNextBtn').addEventListener('click', () => setFlowStep('ad'));
+      document.getElementById('adSponsorBtn').addEventListener('click', handleSponsorClick);
+      document.getElementById('adNextBtn').addEventListener('click', () => {
+        if (adUnlocked) setFlowStep(flowMode === 'feed' ? 'feed' : 'story');
+      });
+
+      document.getElementById('copyNglBtn').addEventListener('click', async () => {
+        const url = safeUrl(appSettings.nglUrl, 'https://ngl.link/tirtafess');
+        try { await navigator.clipboard.writeText(url); toast('Link NGL berhasil disalin!', 'success'); }
+        catch { toast('Salin manual: ' + url, 'info'); }
+      });
+
+      // Feed Form
+      document.getElementById('feedMessage').addEventListener('input', (e) => {
+        document.getElementById('feedCharCount').textContent = `${e.target.value.length} / 800`;
+      });
+      document.getElementById('captchaRefreshBtn').addEventListener('click', generateCaptcha);
+
+      const dropZone = document.getElementById('photoDropZone');
+      const photoInput = document.getElementById('feedPhotoInput');
+      dropZone.addEventListener('click', (e) => { if (e.target.id !== 'removeFeedPhotoBtn') photoInput.click(); });
+      dropZone.addEventListener('dragover', (e) => { e.preventDefault(); dropZone.classList.add('border-tirta-sky'); });
+      dropZone.addEventListener('dragleave', () => dropZone.classList.remove('border-tirta-sky'));
+      dropZone.addEventListener('drop', (e) => { e.preventDefault(); dropZone.classList.remove('border-tirta-sky'); handleFeedPhoto(e.dataTransfer.files?.[0]); });
+      photoInput.addEventListener('change', (e) => handleFeedPhoto(e.target.files?.[0]));
+      document.getElementById('removeFeedPhotoBtn').addEventListener('click', (e) => {
+        e.stopPropagation(); stagedPhotoBase64 = ''; photoInput.value = '';
+        document.getElementById('photoEmptyState').classList.remove('hidden');
+        document.getElementById('photoPreviewState').classList.add('hidden');
+      });
+
+      async function handleFeedPhoto(file) {
+        if (!file) return;
+        if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+          toast('Format foto harus JPG, PNG, atau WebP.', 'error'); return;
+        }
+        try {
+          const { dataUrl, kb } = await compressImage(file, 900, false);
+          stagedPhotoBase64 = dataUrl;
+          document.getElementById('feedPhotoPreview').src = dataUrl;
+          document.getElementById('photoSizeInfo').textContent = `Terkompres: ~${kb} KB`;
+          document.getElementById('photoEmptyState').classList.add('hidden');
+          document.getElementById('photoPreviewState').classList.remove('hidden');
+          document.getElementById('photoPreviewState').classList.add('flex');
+        } catch { toast('Gagal memproses foto.', 'error'); }
+      }
+
+      document.getElementById('flow-step-feed').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const err = document.getElementById('feedErrorBox'); err.classList.add('hidden');
+        if (appSettings.siteOpen === false) { err.textContent = 'Penerimaan Menfess sedang ditutup sementara.'; err.classList.remove('hidden'); return; }
+
+        const lastTs = Number(sessionStorage.getItem(RATE_LIMIT_KEY) || 0);
+        const rem = RATE_LIMIT_SEC - Math.floor((Date.now() - lastTs) / 1000);
+        if (rem > 0) { err.textContent = `Tunggu ${rem} detik lagi sebelum mengirim menfess berikutnya.`; err.classList.remove('hidden'); return; }
+
+        const message = document.getElementById('feedMessage').value.trim();
+        if (message.length < 5) { err.textContent = 'Isi pesan minimal 5 karakter.'; err.classList.remove('hidden'); return; }
+        if (Number(document.getElementById('captchaInput').value) !== captchaAns) {
+          err.textContent = 'Jawaban CAPTCHA belum tepat.'; err.classList.remove('hidden'); generateCaptcha(); return;
+        }
+
+        const banned = (appSettings.bannedWords || '').split(',').map((w) => w.trim().toLowerCase()).filter(Boolean);
+        const found = banned.find((w) => message.toLowerCase().includes(w));
+        if (found) { err.textContent = 'Pesan mengandung kata yang tidak diizinkan. Mohon gunakan bahasa yang aman.'; err.classList.remove('hidden'); return; }
+
+        const btn = document.getElementById('feedSubmitBtn');
+        btn.disabled = true; btn.textContent = 'Mengirim...';
+        try {
+          await addDoc(collection(db, 'menfess'), {
+            category: selectedCategory,
+            message,
+            fromTo: document.getElementById('feedFromTo').value.trim(),
+            photoBase64: stagedPhotoBase64,
+            status: 'pending',
+            createdAt: serverTimestamp(),
+          });
+          sessionStorage.setItem(RATE_LIMIT_KEY, String(Date.now()));
+          document.getElementById('flow-step-feed').reset();
+          stagedPhotoBase64 = '';
+          document.getElementById('photoEmptyState').classList.remove('hidden');
+          document.getElementById('photoPreviewState').classList.add('hidden');
+          document.getElementById('feedCharCount').textContent = '0 / 800';
+          setFlowStep('success');
+          toast('Menfess berhasil dikirim ke admin!', 'success');
+        } catch (ex) {
+          console.error(ex);
+          err.textContent = 'Gagal mengirim menfess ke Firestore. Coba lagi nanti.';
+          err.classList.remove('hidden');
+        } finally {
+          btn.disabled = false; btn.textContent = 'Kirim Menfess';
+        }
+      });
+
+      // Admin Login (Firebase Auth)
+      document.getElementById('adminLoginForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const email = document.getElementById('loginEmail').value.trim();
+        const pass = document.getElementById('loginPassword').value;
+        const err = document.getElementById('loginError');
+        const btn = document.getElementById('loginSubmitBtn');
+        err.classList.add('hidden');
+        btn.disabled = true; btn.textContent = 'Memverifikasi...';
+        try {
+          await signInWithEmailAndPassword(auth, email, pass);
+          toast('Login admin berhasil!', 'success');
+        } catch (ex) {
+          err.textContent = 'Login gagal: email atau password tidak sesuai.';
+          err.classList.remove('hidden');
+        } finally {
+          btn.disabled = false; btn.textContent = 'Masuk Dashboard';
+        }
+      });
+
+      // Inbox Search & Bulk Delete
+      document.getElementById('inboxSearch').addEventListener('input', renderInbox);
+      document.getElementById('inboxList').addEventListener('change', (e) => {
+        const cb = e.target.closest('[data-sel-msg]');
+        if (!cb) return;
+        if (cb.checked) selectedIds.add(cb.dataset.selMsg); else selectedIds.delete(cb.dataset.selMsg);
+        document.getElementById('selectedCount').textContent = String(selectedIds.size);
+        document.getElementById('bulkDeleteBtn').disabled = selectedIds.size === 0;
+      });
+      document.getElementById('selectAllInbox').addEventListener('change', (e) => {
+        menfessList.forEach((m) => e.target.checked ? selectedIds.add(m.id) : selectedIds.delete(m.id));
+        renderInbox();
+      });
+      document.getElementById('bulkDeleteBtn').addEventListener('click', () => {
+        const ids = Array.from(selectedIds);
+        if (!ids.length) return;
+        askConfirm(`Hapus ${ids.length} menfess?`, 'Tindakan ini akan menghapus data terpilih secara permanen dari Firestore.', async () => {
+          try {
+            await Promise.all(ids.map((id) => deleteDoc(doc(db, 'menfess', id))));
+            selectedIds.clear();
+            toast(`${ids.length} menfess berhasil dihapus.`, 'info');
+          } catch { toast('Sebagian pesan gagal dihapus.', 'error'); }
+        }, 'Ya, Hapus');
+      });
+
+      // PNG Modal Controls
+      document.getElementById('pngShowPhoto').addEventListener('change', drawPngCanvas);
+      document.getElementById('pngDownloadBtn').addEventListener('click', async () => {
+        await drawPngCanvas();
+        const a = document.createElement('a');
+        a.download = `tirtafess-${activePngMsg?.category || 'feed'}.png`;
+        a.href = document.getElementById('igCanvas').toDataURL('image/png');
+        a.click();
+        if (document.getElementById('pngAutoMarkPosted').checked && activePngMsg?.id) {
+          updateDoc(doc(db, 'menfess', activePngMsg.id), { status: 'posted' }).catch(() => {});
+        }
+        toast('PNG 4:5 (1080×1350) berhasil diunduh!', 'success');
+      });
+
+      // Settings Uploads
+      document.getElementById('setLogoInput').addEventListener('change', async (e) => {
+        const f = e.target.files?.[0]; if (!f) return;
+        try {
+          const { dataUrl } = await compressImage(f, 400, true);
+          pendingLogoBase64 = dataUrl;
+          document.getElementById('setLogoPrev').innerHTML = `<img src="${escapeHtml(dataUrl)}" class="w-full h-full object-contain"/>`;
+          toast('Logo siap disimpan. Klik "Simpan Pengaturan".', 'info');
+        } catch { toast('Gagal memproses logo.', 'error'); }
+      });
+      document.getElementById('resetLogoBtn').addEventListener('click', () => {
+        pendingLogoBase64 = '';
+        document.getElementById('setLogoPrev').innerHTML = defaultLogoSvg();
+      });
+
+      document.getElementById('setQrisInput').addEventListener('change', async (e) => {
+        const f = e.target.files?.[0]; if (!f) return;
+        try {
+          const { dataUrl } = await compressImage(f, 600, false);
+          pendingQrisBase64 = dataUrl;
+          document.getElementById('setQrisPrev').innerHTML = `<img src="${escapeHtml(dataUrl)}" class="w-full h-full object-contain"/>`;
+          toast('QRIS siap disimpan. Klik "Simpan Pengaturan".', 'info');
+        } catch { toast('Gagal memproses gambar QRIS.', 'error'); }
+      });
+      document.getElementById('resetQrisBtn').addEventListener('click', () => {
+        pendingQrisBase64 = '';
+        document.getElementById('setQrisPrev').innerHTML = '<span class="text-[11px] font-semibold text-slate-400">Belum ada</span>';
+      });
+
+      // Save Settings to Firestore `settings/main`
+      document.getElementById('settingsForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const btn = document.getElementById('saveSettingsBtn');
+        btn.disabled = true; btn.textContent = 'Menyimpan...';
+        const payload = {
+          shopeeUrl: safeUrl(document.getElementById('setShopeeUrl').value, 'https://shopee.co.id'),
+          nglUrl: safeUrl(document.getElementById('setNglUrl').value, 'https://ngl.link/tirtafess'),
+          nglActive: document.getElementById('setNglActive').checked,
+          siteOpen: document.getElementById('setSiteOpen').checked,
+          logoBase64: pendingLogoBase64 || '',
+          qrisBase64: pendingQrisBase64 || '',
+          homeBadge: document.getElementById('setHomeBadge').value.trim(),
+          homeTitle: document.getElementById('setHomeTitle').value.trim(),
+          homeSubtitle: document.getElementById('setHomeSubtitle').value.trim(),
+          homeFeedBtn: document.getElementById('setHomeFeedBtn').value.trim(),
+          homeStoryBtn: document.getElementById('setHomeStoryBtn').value.trim(),
+          homeDonateTitle: document.getElementById('setHomeDonateTitle').value.trim(),
+          homeDonateDesc: document.getElementById('setHomeDonateDesc').value.trim(),
+          skText: document.getElementById('setSkText').value,
+          bannedWords: document.getElementById('setBannedWords').value.trim(),
+        };
+        try {
+          await setDoc(doc(db, 'settings', 'main'), payload, { merge: true });
+          appSettings = { ...appSettings, ...payload };
+          applySettingsToUI();
+          toast('Pengaturan berhasil disimpan ke Firestore!', 'success');
+        } catch (ex) {
+          console.error(ex);
+          toast('Gagal menyimpan pengaturan. Pastikan kamu login sebagai admin.', 'error');
+        } finally {
+          btn.disabled = false; btn.textContent = 'Simpan Pengaturan ke Firestore';
+        }
+      });
+
+      // Ubah Password Admin (Firebase Auth updatePassword + reauthenticate)
+      document.getElementById('changePassForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (!currentUser) return;
+        const cur = document.getElementById('cpCurrent').value;
+        const nw = document.getElementById('cpNew').value;
+        const cf = document.getElementById('cpConfirm').value;
+        if (nw.length < 6) { toast('Password baru minimal 6 karakter.', 'warning'); return; }
+        if (nw !== cf) { toast('Konfirmasi password baru tidak cocok.', 'warning'); return; }
+        const btn = document.getElementById('changePassBtn');
+        btn.disabled = true; btn.textContent = 'Memproses...';
+        try {
+          const cred = EmailAuthProvider.credential(currentUser.email, cur);
+          await reauthenticateWithCredential(currentUser, cred);
+          await updatePassword(currentUser, nw);
+          document.getElementById('changePassForm').reset();
+          toast('Password admin berhasil diperbarui di Firebase Auth!', 'success');
+        } catch (ex) {
+          toast('Gagal mengubah password: ' + (ex.message || 'password saat ini salah.'), 'error');
+        } finally {
+          btn.disabled = false; btn.textContent = 'Perbarui Password';
+        }
+      });
+
+      window.addEventListener('hashchange', () => {
+        if (window.location.hash === '#admin') showAdminArea();
+      });
+    }
+
+    // Auth State Listener
+    onAuthStateChanged(auth, (user) => {
+      currentUser = user;
+      if (window.location.hash === '#admin') showAdminArea();
+    });
+
+    // Init
+    bindEvents();
+    applySettingsToUI();
+    loadSettingsFromFirestore();
+    if (window.location.hash === '#admin') showAdminArea();
+    else showVisitorView('home');
+  </script>
+</body>
+</html>
